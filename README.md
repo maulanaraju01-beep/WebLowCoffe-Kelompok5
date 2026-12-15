@@ -1,121 +1,94 @@
-# Low Coffe - Aplikasi Pemesanan Kopi dan Makanan dengan Dashboard Admin
+# Low Coffe — Aplikasi Pemesanan Kopi dan Makanan dengan Dashboard Admin
 
-Aplikasi web monolitik pemesanan kopi dan makanan **Low Coffe** ("*premium coffee for you*"), dirancang sesuai dengan spesifikasi presentasi **LowCoffe_Kelompok-1.pptx** dan 17 prototype screen Figma.
+Implementasi Tugas Ujian Akhir Semester (UAS) Mata Kuliah **Konsep dan Pengembangan Aplikasi Web dan Mobile (252TI24)** menggunakan framework **React Native (Expo)** untuk platform **Web & Mobile**, dilengkapi **Backend Express REST API** dengan **Middleware Auth** dan operasi **CRUD lengkap**.
 
 ---
 
-## 👥 Tim Pengembang (Kelompok 5)
-Mata Kuliah: **Konsep dan Pengembangan Aplikasi (Semester 5)**
+## 👥 Identitas Kelompok 5
+* **Dosen Pengampu**: Rahmad Ade Akbar, S.Pd., M.Pd
+* **Semester**: 5 — Program Studi Teknologi Informasi, UIN Ar-Raniry Banda Aceh
 
-| NIM | Nama Anggota | Pembagian Tugas (Sesuai Slide 9) |
+| NIM | Nama Anggota | Peran / Kontribusi |
 |---|---|---|
-| **240705049** | Annisa Sri Mentari | Setup proyek frontend & design system, onboarding, login & registrasi (FR-01) |
-| **240705090** | Syahri Ramadhan | Daftar menu, pencarian & filter kategori, favorit (FR-02, FR-03) *(Owner & Manager)* |
-| **240705103** | Putroe Balqis | Keranjang, profil dan akun, bottom navigation (FR-04, FR-05) |
-| **240705114** | Latifah Annum HSB | Dashboard admin dan manajemen pesanan (FR-06, FR-07) |
-| **240705128** | Kaisar Nahara Akbar | Laporan penjualan, manajemen produk & stok |
-| **240705166** | Maulana Raju | Pengaturan toko, pengujian responsif HP dan laptop |
+| **240705049** | Annisa Sri Mentari | Onboarding, Register/Login & Design System |
+| **240705090** | Syahri Ramadhan | Katalog Menu, Pencarian, Filter & Favorit *(Owner)* |
+| **240705103** | Putroe Balqis | Keranjang, Kustomisasi Kopi, Checkout & Profil Akun |
+| **240705114** | Latifah Annum HSB | Dashboard Admin & Manajemen Pesanan |
+| **240705128** | Kaisar Nahara Akbar | Laporan Penjualan & CRUD Produk Menu |
+| **240705166** | Maulana Raju | Pengaturan Kedai, Middleware Auth & Uji Responsif Web/Mobile |
 
 ---
 
-## 🏗️ Arsitektur Sistem (Sesuai Slide 7)
-* **Arsitektur**: Monolitik (Monolithic Web Architecture)
-* **Frontend**: HTML5, CSS3 kustom (Design tokens extracted from Figma), Vanilla JavaScript (Zero build step, 100% stabil tanpa error bundling)
-* **Backend**: Node.js & Express (REST API untuk autentikasi, katalog menu, pemesanan, laporan penjualan, dan pengaturan toko)
-* **Database**: 
-  - Embedded JSON Database (`data/db.json`) dengan atomic persistence (langsung jalan tanpa konfigurasi tambahan)
-  - Skema SQL siap impor MySQL (`database.sql`) untuk kebutuhan database relational
+## 🔐 Fitur Wajib UAS yang Diimplementasikan
 
----
+### 1. Autentikasi & Otorisasi (Middleware Auth)
+* **Register & Login** (`POST /api/auth/register`, `POST /api/auth/login`) dengan validasi input, hashing kata sandi (`crypto.scryptSync`), dan penerbitan token Bearer HMAC-SHA256.
+* **Middleware Auth Backend** ([`backend/middleware/auth.js`](backend/middleware/auth.js)): Fungsi `requireAuth` memproteksi seluruh endpoint Dashboard, Reports, Settings, serta operasi CRUD Menu dan Orders. Permintaan tanpa token atau dengan token yang sudah logout otomatis ditolak (`401 Unauthorized`).
+* **Middleware Auth Frontend** ([`src/middleware/AuthGuard.js`](src/middleware/AuthGuard.js)): Memblokir akses ke seluruh halaman Dashboard & CRUD jika pengguna belum terautentikasi dan mengarahkan ke halaman Login.
+* **Logout** (`POST /api/auth/logout`): Mencabut/memblokir token sesi di server dan menghapus sesi dari `AsyncStorage`.
 
-## 📱 Struktur Halaman & Fitur (Sesuai Slide 8 & Prototype)
-
-### A. Alur Pelanggan (Customer)
-1. **Onboarding Walkthrough (`/onboarding`)**:
-   - Slide 1: *"pesan kopi yang kamu sukai !"* (Callouts: 1 Shot, Susu Segar, Gula Aren)
-   - Slide 2: *"Di mana kamu bisa pilih biji kopi yang kamu sukai"* (Callouts: Fresh Milk, Oat Milk, Arabika Gayo)
-   - Slide 3: *"Laper? kamu bisa pesan makanan juga"* (Callouts: French Fries, Spaghetti, Croissant)
-2. **Autentikasi (`/login`)**:
-   - Tab Masuk & Daftar
-   - Form Email, Telepon, Kata Sandi (dengan toggle lihat sandi)
-   - Tombol Google Account Login & Quick Demo switch
-3. **Katalog Menu & Kustomisasi (`/menu`)**:
-   - Filter Kategori: *Semua, Kopi, Non-Kopi, Makanan, Snack*
-   - Pencarian real-time (live search)
-   - Tombol simpan menu favorit ❤️
-   - Modal Kustomisasi Pesanan (Suhu: Panas/Dingin, Biji Kopi: Arabika Gayo/Robusta, Susu: Fresh Milk/Oat Milk/Soy Milk, Ekstra Shot: +1 Shot, Tingkat Kemanisan, Catatan Khusus)
-4. **Menu Favorit (`/favorit`)**:
-   - Daftar racikan menu yang disukai pengguna
-   - 1-klik tambah ke keranjang
-5. **Keranjang & Checkout (`/keranjang`)**:
-   - Stepper jumlah item `[- 1 +]`
-   - Rincian kustomisasi item
-   - Pilihan: *Makan di Tempat (Dine-in)* dengan nomor meja, atau *Bawa Pulang (Takeaway)*
-   - Pilihan Pembayaran: *QRIS* / *Tunai di Kasir*
-   - Rincian biaya: Subtotal + Biaya Layanan (Rp 2.000) = Total Bayar
-   - Checkout langsung masuk ke antrean pesanan admin secara real-time
-6. **Profil Akun (`/akun`)**:
-   - Data Pelanggan: *Danesyya Qamrut* (`danesyya.q@email.com`)
-   - Riwayat Pesanan Saya (*Baru, Diproses, Selesai*)
-   - Modal Edit Profil
-
-### B. Alur Espresso Admin (`/admin`)
-7. **Dashboard Overview (`/admin`)**:
-   - Ringkasan KPI: *Pesanan Hari Ini (24)*, *Total Pendapatan (Rp 1.548.000)*, *Pelanggan Aktif (12)*
-   - Daftar pesanan masuk terbaru
-   - Grafik mini ringkasan penjualan mingguan
-8. **Manajemen Pesanan (`/admin/orders`)**:
-   - Filter status: *Semua, Baru, Diproses, Selesai, Dibatalkan*
-   - Aksi kasir/barista: *Terima & Proses*, *Tandai Selesai*, *Batalkan*
-9. **Katalog Produk & Stok (`/admin/menu`)**:
-   - Tambah menu baru
-   - Edit nama, kategori, harga, dan deskripsi
-   - Toggle switch status ketersediaan stok (*Tersedia / Habis*)
-   - Hapus menu
-10. **Laporan Penjualan (`/admin/reports`)**:
-    - Filter rentang waktu penjualan
-    - Total Penjualan (*Rp 12.450.000*), Rata-rata Order (*Rp 48.500*)
-    - Grafik Performa Trend Penjualan interaktif (Chart.js / Canvas)
-    - Ranking Menu Terlaris (*Top Selling*)
-    - Tombol Cetak / Print Laporan
-11. **Pengaturan Kedai & Tim (`/admin/settings`)**:
-    - Profil Owner: *Syahri Ramadhan* (NIM: 240705090)
-    - Toggle Status Toko Buka/Tutup
-    - Jam Operasional & Alamat Kedai
-    - Pengaturan Notifikasi Suara
-    - Daftar lengkap NIM & Nama anggota Kelompok 5
-    - Reset data awal presentasi
+### 2. CRUD Lengkap (Create, Read, Update, Delete)
+* **CRUD Produk Menu Kopi & Makanan** ([`src/screens/AdminMenuScreen.js`](src/screens/AdminMenuScreen.js)):
+  - **Create**: Tambah menu kopi/makanan baru ke database (`POST /api/menu`).
+  - **Read**: Tampilkan katalog menu dari database dengan pencarian & filter kategori (`GET /api/menu`).
+  - **Update**: Edit data menu (nama, kategori, harga, deskripsi, gambar) serta toggle status stok (`PUT /api/menu/:id`).
+  - **Delete**: Hapus menu dari database (`DELETE /api/menu/:id`).
+* **CRUD Pesanan (Orders)** ([`src/screens/CartScreen.js`](src/screens/CartScreen.js), [`src/screens/ProfileScreen.js`](src/screens/ProfileScreen.js), [`src/screens/AdminOrdersScreen.js`](src/screens/AdminOrdersScreen.js)):
+  - **Create**: Pelanggan membuat pesanan baru dari keranjang (`POST /api/orders`).
+  - **Read**: Pelanggan & Admin melihat daftar dan riwayat pesanan (`GET /api/orders`).
+  - **Update**: Admin memproses/menyelesaikan pesanan & pelanggan dapat membatalkan pesanan (`PUT /api/orders/:id/status`).
+  - **Delete**: Menghapus data pesanan dari database (`DELETE /api/orders/:id`).
 
 ---
 
 ## 🚀 Cara Menjalankan Aplikasi
 
-### 1. Prasyarat
-- Node.js (versi 16 atau lebih baru)
-
-### 2. Instalasi & Menjalankan Server
-Buka terminal / PowerShell di folder proyek ini:
+### 1. Instalasi Dependensi
 ```bash
-# Instal dependensi (jika belum)
 npm install
-
-# Jalankan server
-npm start
 ```
 
-### 3. Akses Melalui Browser
-Buka browser dan akses:
-* **Aplikasi Utama**: [http://localhost:3000](http://localhost:3000)
-* **Katalog Pelanggan**: [http://localhost:3000/menu](http://localhost:3000/menu)
-* **Espresso Admin**: [http://localhost:3000/admin](http://localhost:3000/admin)
+### 2. Menjalankan Backend API & React Native Web Sekaligus
+```bash
+npm run dev
+```
+Perintah di atas menjalankan:
+- **Backend API + Auth Middleware** di `http://localhost:3000/api`
+- **React Native Web (Expo)** di browser (biasanya `http://localhost:8081`)
+
+### 3. Menjalankan Secara Terpisah (Opsional)
+* **Jalankan Backend saja**:
+  ```bash
+  npm run server
+  ```
+* **Jalankan React Native Web saja**:
+  ```bash
+  npm run web
+  ```
+* **Jalankan di HP (Expo Go Android/iOS)**:
+  ```bash
+  npm start
+  ```
+* **Reset Database ke Data Awal**:
+  ```bash
+  npm run seed
+  ```
 
 ---
 
-## 🎮 Fitur Khusus Pengujian & Presentasi Dosen
-Di bagian atas web, terdapat bilah kontrol global (*Global Topbar*):
-1. **Lompat Halaman**: Dropdown instan untuk langsung melompat ke salah satu dari 11 halaman/fitur tanpa harus klik satu per satu.
-2. **Ganti Peran (Role Switcher)**: 1-klik berganti antara mode **Pelanggan** (*Danesyya Qamrut*) dan **Admin** (*Syahri Ramadhan*).
-3. **Mode HP vs Mode Web**: 
-   - Klik tombol **Mode HP** untuk melihat aplikasi dalam bingkai **iPhone Frame mockup** persis seperti screenshot prototype Figma.
-   - Klik tombol **Mode Web** untuk melihat tampilan lebar responsif untuk layar laptop.
-4. **Info Kelompok 5**: Menampilkan modal pop-up lengkap pembagian tugas seluruh anggota kelompok.
+## 🔑 Akun Demo Pengujian
+Di halaman Login tersedia tombol isi otomatis (**Pelanggan** / **Espresso Admin**), atau gunakan kredensial berikut:
+* **Admin Kedai**: `syahri.ramadhan@lowcoffe.com` / `admin123`
+* **Pelanggan**: `danesyya.q@email.com` / `user123`
+* Anda juga dapat mendaftarkan akun baru melalui tab **Daftar** (tersedia pilihan peran *Pelanggan* atau *Admin Kedai*).
+
+---
+
+## 📂 Struktur Proyek
+* [`App.js`](App.js) — Entry point React Native (Web & Mobile) + Router + Responsive Frame
+* [`src/middleware/AuthGuard.js`](src/middleware/AuthGuard.js) — Middleware proteksi halaman Dashboard & CRUD
+* [`src/context/AuthContext.js`](src/context/AuthContext.js) & [`src/context/CartContext.js`](src/context/CartContext.js) — State manajemen sesi & keranjang
+* [`src/screens/`](src/screens/) — Seluruh layar Pelanggan & Espresso Admin
+* [`backend/server.js`](backend/server.js) — Express REST API Server
+* [`backend/middleware/auth.js`](backend/middleware/auth.js) — Middleware autentikasi Bearer Token & password hashing
+* [`backend/data/db.json`](backend/data/db.json) & [`backend/database.sql`](backend/database.sql) — Penyimpanan database JSON & skema MySQL
